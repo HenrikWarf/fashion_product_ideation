@@ -13,7 +13,7 @@
         <a href="/" class="btn btn-outline-primary" style="margin: 10px;">Home</a>
         <a href="/archive" class="btn btn-outline-primary" style="margin: 10px;">Product Ideas Archive</a>
     </div>
-    <div class="container mt-5">
+    <div class="container mt-5 mb-5">
         <h1 class="text-center mb-5"><b>Creative Studio</b></h1>
 
         <div class="row justify-content-center">
@@ -23,7 +23,50 @@
                         <h5 class="card-title">Generate Images with Imagen 4</h5>
                         <form id="generate-form">
                             <div class="form-group">
+                                <label for="prompt-input">Prompt</label>
                                 <textarea id="prompt-input" class="form-control" rows="3" placeholder="Enter a detailed description for the image..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="negative-prompt-input">Negative Prompt</label>
+                                <input type="text" id="negative-prompt-input" class="form-control" placeholder="e.g., ugly, distorted, blurry">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="aspect-ratio-select">Aspect Ratio</label>
+                                        <select id="aspect-ratio-select" class="form-control">
+                                            <option value="1:1">Square (1:1)</option>
+                                            <option value="9:16">Portrait (9:16)</option>
+                                            <option value="16:9">Landscape (16:9)</option>
+                                            <option value="4:3">Landscape (4:3)</option>
+                                            <option value="3:4">Portrait (3:4)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="design-category-select">Design Category</label>
+                                        <select id="design-category-select" class="form-control">
+                                            <option value="">None</option>
+                                            <option value="Photography">Photography</option>
+                                            <option value="Cinematic">Cinematic</option>
+                                            <option value="Animated">Animated</option>
+                                            <option value="Cartoon">Cartoon</option>
+                                            <option value="Vector Art">Vector Art</option>
+                                            <option value="Fantasy">Fantasy</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="seed-input">Seed</label>
+                                        <input type="number" id="seed-input" class="form-control" placeholder="Enter a number for reproducible results">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group form-check">
+                                <input type="checkbox" class="form-check-input" id="enhance-prompt-check" checked>
+                                <label class="form-check-label" for="enhance-prompt-check">Enhance Prompt</label>
                             </div>
                             <button type="submit" class="btn btn-primary">Generate Image</button>
                         </form>
@@ -36,6 +79,13 @@
             </div>
         </div>
     </div>
+
+    <!-- The Modal -->
+    <div id="image-modal" class="modal">
+        <span class="close">&times;</span>
+        <img class="modal-content" id="modal-image">
+    </div>
+
     <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
     <script src="/static/creative_studio.js"></script>
 </body>

@@ -1,47 +1,58 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 import os
+import uuid
+import asyncio
+import vertexai
+from vertexai.preview.vision_models import ImageGenerationModel
+from typing import Optional
 
-# Add necessary imports for Imagen4
-# from google.cloud import aiplatform
-# from google.protobuf import struct_pb2
+# Initialize Vertex AI
+try:
+    vertexai.init()
+except Exception as e:
+    print(f"Vertex AI initialization failed: {e}")
+
 
 creative_studio_router = APIRouter()
 
 class ImageRequest(BaseModel):
     prompt: str
+    negative_prompt: Optional[str] = None
+    aspect_ratio: Optional[str] = None
+    seed: Optional[int] = None
+    enhance_prompt: Optional[bool] = False
 
-# This is a placeholder for the actual Imagen4 generation logic.
-# You will need to replace this with your actual implementation.
-def generate_image_with_imagen4(prompt: str):
-    """Generates an image using Imagen4 on GCP and returns the image URL."""
-    # Example of how you might call the Vertex AI API
-    # project_id = os.environ.get("GCP_PROJECT_ID")
-    # location = os.environ.get("GCP_LOCATION")
-    # aiplatform.init(project=project_id, location=location)
-    # 
-    # model_name = "imagegeneration@004"
-    # 
-    # parameters = struct_pb2.Struct()
-    # parameters["sampleCount"] = 1
-    # parameters["prompt"] = prompt
-    # 
-    # model = aiplatform.Model(model_name)
-    # response = model.predict(instances=[parameters])
-    # 
-    # image_url = response.predictions[0]["url"]
-    # return image_url
-
-    # For now, returning a placeholder image URL
-    return "/static/generated_images/placeholder.png"
 
 @creative_studio_router.post("/generate")
-async def generate_image(request: ImageRequest):
+async def generate_images(request: ImageRequest):
     if not request.prompt:
         raise HTTPException(status_code=400, detail="Prompt is required")
 
     try:
-        image_url = generate_image_with_imagen4(request.prompt)
-        return {"image_url": image_url}
+        image_model = ImageGenerationModel.from_pretrained("imagen-4.0-generate-preview-06-06")
+        
+        images_dir = "frontend/generated_images"
+        os.makedirs(images_dir, exist_ok=True)
+
+        async def generate_and_save_image(prompt, negative_prompt, aspect_ratio, seed, enhance_prompt):
+            print(f"Generating image with prompt: {prompt}")
+            response = image_model.generate_images(
+                prompt=prompt,
+                negative_prompt=negative_prompt,
+                aspect_ratio=aspect_ratio,
+                seed=seed,
+                # enhance_prompt=enhance_prompt # This parameter does not exist in the SDK
+            )
+            img_filename = f"{uuid.uuid4()}.png"
+            img_path = os.path.join(images_dir, img_filename)
+            response[0].save(location=img_path)
+            return f"/generated_images/{img_filename}"
+
+        tasks = [generate_and_save_image(request.prompt, request.negative_prompt, request.aspect_ratio, request.seed, request.enhance_prompt) for _ in range(3)]
+        
+        image_urls = await asyncio.gather(*tasks)
+        
+        return {"image_urls": image_urls}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
