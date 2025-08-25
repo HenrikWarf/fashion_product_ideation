@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creative Studio</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="header-buttons" style="display: flex; justify-content: flex-end; padding: 20px; gap: 10px;">
+        <a href="/" class="btn btn-outline-primary" style="margin: 10px;">Home</a>
+        <a href="/archive" class="btn btn-outline-primary" style="margin: 10px;">Product Ideas Archive</a>
+    </div>
+    <div class="container mt-5">
+        <h1 class="text-center mb-5"><b>Creative Studio</b></h1>
+
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Generate Images with Imagen 4</h5>
+                        <form id="generate-form">
+                            <div class="form-group">
+                                <textarea id="prompt-input" class="form-control" rows="3" placeholder="Enter a detailed description for the image..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Generate Image</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="generated-images" class="mt-5">
+                    <!-- Generated images will be displayed here -->
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="/static/creative_studio.js"></script>
+</body>
+</html>

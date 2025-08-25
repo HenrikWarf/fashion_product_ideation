@@ -1,0 +1,20 @@
+I wish to build a application for a Fashion company. The following steps should
+be supported.
+1. The application should use a fashion trend report as data input and analyse 
+this reportusing generative AI, specifically the google gemini model. The report
+will be in PDF format. It will include text and images that needs to be
+analysed. 
+2. Using the Gemini model - The output has a number of data points that should be 
+collected if possible. These data points will be provided by me when we get to it. 
+The output should be presented to the user in a visually nice way. This is something 
+we can work on as we proceed in the development of the app. 
+3. After the extraction and analysis of the report has been made the next step is to
+generate new fashion products based on the trend analysis to be used as ideation. 
+In this step the user should be able to add instructions to the process but stay in line
+with the trend. The ideation should now only include images per each idea it should 
+also summarize the reasoning behind the idea. 
+4. Last step is to be able to edit the created ideas based again on instructions from the 
+user. 
+5. The end results should be three fashion product ideas with three images and text input to
+the idea. 
+(Let us refine all of this in the future after testing)

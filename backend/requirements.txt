@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pytest
+requests
+pypdf
+google-generativeai
+python-dotenv
+Pillow
+google-cloud-aiplatform
