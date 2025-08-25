@@ -5,12 +5,26 @@ document.getElementById('generate-form').addEventListener('submit', function(eve
     const negativePromptInput = document.getElementById('negative-prompt-input');
     const aspectRatioSelect = document.getElementById('aspect-ratio-select');
     const designCategorySelect = document.getElementById('design-category-select');
+    const fashionDesignStyleSelect = document.getElementById('fashion-design-style-select');
+    const texturesMaterialsSelect = document.getElementById('textures-materials-select');
     const seedInput = document.getElementById('seed-input');
     const enhancePromptCheck = document.getElementById('enhance-prompt-check');
 
     const basePrompt = promptInput.value;
     const designCategory = designCategorySelect.value;
-    const prompt = designCategory ? `${designCategory} style of ${basePrompt}` : basePrompt;
+    const fashionDesignStyle = fashionDesignStyleSelect.value;
+    const texturesMaterials = texturesMaterialsSelect.value;
+
+    let prompt = basePrompt;
+    if (texturesMaterials) {
+        prompt = `${texturesMaterials} of ${prompt}`;
+    }
+    if (fashionDesignStyle) {
+        prompt = `${fashionDesignStyle} of ${prompt}`;
+    }
+    if (designCategory) {
+        prompt = `${designCategory} style of ${prompt}`;
+    }
 
     const generatedImages = document.getElementById('generated-images');
     const generateButton = this.querySelector('button[type="submit"]');
