@@ -213,21 +213,21 @@ async def edit_and_recreate_image(file: UploadFile = File(...), prompt: str = Fo
         os.makedirs(images_dir, exist_ok=True)
         image_urls = []
 
-        response = client.models.generate_content(
+        response = client.models.generate_content_stream(
             model=model,
             contents=contents,
             config=generate_content_config,
-            stream=True,
         )
 
         for chunk in response:
-            for part in chunk.candidates[0].content.parts:
-                if part.mime_type.startswith("image/"):
-                    img_filename = f"{uuid.uuid4()}.png"
-                    img_path = os.path.join(images_dir, img_filename)
-                    with open(img_path, "wb") as f:
-                        f.write(part.data)
-                    image_urls.append(f"/generated_images/{img_filename}")
+            for candidate in chunk.candidates:
+                for part in candidate.content.parts:
+                    if part.inline_data and part.inline_data.mime_type.startswith("image/"):
+                        img_filename = f"{uuid.uuid4()}.png"
+                        img_path = os.path.join(images_dir, img_filename)
+                        with open(img_path, "wb") as f:
+                            f.write(part.inline_data.data)
+                        image_urls.append(f"/generated_images/{img_filename}")
 
         return {"image_urls": image_urls}
 
