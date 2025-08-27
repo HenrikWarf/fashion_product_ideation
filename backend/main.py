@@ -60,6 +60,11 @@ async def get_creative_studio_page():
     with open(os.path.join(os.path.dirname(__file__), "../frontend/creative_studio.html")) as f:
         return HTMLResponse(content=f.read(), status_code=200)
 
+@app.get("/trend-analysis-idea", response_class=HTMLResponse)
+async def get_trend_analysis_idea_page():
+    with open(os.path.join(os.path.dirname(__file__), "../frontend/trend_analysis_idea.html")) as f:
+        return HTMLResponse(content=f.read(), status_code=200)
+
 @app.get("/api/get_generated_images")
 async def get_generated_images():
     images_dir = os.path.join(os.path.dirname(__file__), "../frontend/generated_images")

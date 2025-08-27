@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, UploadFile, File
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
 import os
 import uuid
@@ -6,7 +6,9 @@ import asyncio
 import vertexai
 from vertexai.preview.vision_models import ImageGenerationModel
 from typing import Optional, List, Dict
-import google.generativeai as genai
+from google import genai
+from google.genai import types
+import base64
 
 # Initialize Vertex AI
 try:
@@ -18,7 +20,6 @@ except Exception as e:
 api_key = os.getenv("GOOGLE_API_KEY")
 if not api_key:
     raise Exception("GOOGLE_API_KEY not found in .env file")
-genai.configure(api_key=api_key)
 
 creative_studio_router = APIRouter()
 
@@ -113,8 +114,11 @@ async def image_to_prompt(file: UploadFile = File(...)):
         with open(temp_file_path, "wb") as buffer:
             buffer.write(await file.read())
 
+        # Initialize the client
+        client = genai.Client()
+
         # Upload the file to Gemini
-        image_file = genai.upload_file(path=temp_file_path, display_name=file.filename)
+        image_file = client.files.upload(file=temp_file_path)
 
         # Use a multimodal model for image analysis
         vision_model = genai.GenerativeModel('gemini-1.5-flash')
@@ -138,10 +142,94 @@ async def image_to_prompt(file: UploadFile = File(...)):
         generated_prompt = prompt_response.text
         
         # Delete the temporary file
-        genai.delete_file(image_file.name)
+        client.files.delete(name=image_file.name)
         os.remove(temp_file_path)
 
         return {"prompt": generated_prompt}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@creative_studio_router.post("/edit-and-recreate-image")
+async def edit_and_recreate_image(file: UploadFile = File(...), prompt: str = Form(...)):
+    try:
+        image_bytes = await file.read()
+
+        client = genai.Client(
+            vertexai=True,
+            project="ml-developer-project-fe07",
+            location="global"
+        )
+
+        image_part = types.Part.from_bytes(
+            data=image_bytes,
+            mime_type=file.content_type
+        )
+
+        model = "gemini-2.5-flash-image-preview"
+        contents = [
+            types.Content(
+                role="user",
+                parts=[
+                    types.Part.from_text(text=prompt),
+                    image_part
+                ]
+            )
+        ]
+
+        generate_content_config = types.GenerateContentConfig(
+            temperature=1,
+            top_p=0.95,
+            max_output_tokens=32768,
+            response_modalities=["TEXT", "IMAGE"],
+            safety_settings=[
+                types.SafetySetting(
+                    category="HARM_CATEGORY_HATE_SPEECH",
+                    threshold="OFF"
+                ), types.SafetySetting(
+                    category="HARM_CATEGORY_DANGEROUS_CONTENT",
+                    threshold="OFF"
+                ), types.SafetySetting(
+                    category="HARM_CATEGORY_SEXUALLY_EXPLICIT",
+                    threshold="OFF"
+                ), types.SafetySetting(
+                    category="HARM_CATEGORY_HARASSMENT",
+                    threshold="OFF"
+                ), types.SafetySetting(
+                    category="HARM_CATEGORY_IMAGE_HATE",
+                    threshold="OFF"
+                ), types.SafetySetting(
+                    category="HARM_CATEGORY_IMAGE_DANGEROUS_CONTENT",
+                    threshold="OFF"
+                ), types.SafetySetting(
+                    category="HARM_CATEGORY_IMAGE_HARASSMENT",
+                    threshold="OFF"
+                ), types.SafetySetting(
+                    category="HARM_CATEGORY_IMAGE_SEXUALLY_EXPLICIT",
+                    threshold="OFF"
+                )],
+        )
+
+        images_dir = "frontend/generated_images"
+        os.makedirs(images_dir, exist_ok=True)
+        image_urls = []
+
+        response = client.models.generate_content(
+            model=model,
+            contents=contents,
+            config=generate_content_config,
+            stream=True,
+        )
+
+        for chunk in response:
+            for part in chunk.candidates[0].content.parts:
+                if part.mime_type.startswith("image/"):
+                    img_filename = f"{uuid.uuid4()}.png"
+                    img_path = os.path.join(images_dir, img_filename)
+                    with open(img_path, "wb") as f:
+                        f.write(part.data)
+                    image_urls.append(f"/generated_images/{img_filename}")
+
+        return {"image_urls": image_urls}
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

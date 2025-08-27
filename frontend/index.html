@@ -10,67 +10,42 @@
 </head>
 <body>
     <div class="header-buttons" style="display: flex; justify-content: flex-end; padding: 20px; gap: 10px;">
+        <a href="/" class="btn btn-outline-primary" style="margin: 10px;">Home</a>
+        <a href="/trend-analysis-idea" class="btn btn-outline-primary" style="margin: 10px;">Trend Analysis and Ideation</a>
         <a href="/creative-studio" class="btn btn-outline-primary" style="margin: 10px;">Creative Studio</a>
-        <a href="/archive" class="btn btn-outline-primary" style="margin: 10px;">Product Ideas Archive</a>
+        <a href="/archive" class="btn btn-outline-primary" style="margin: 10px;">Archive</a>
     </div>
     <div class="container mt-5">
-        <h1 class="text-center mb-5"><b>Fashion Trend Analysis and Product Ideation</b></h1>
-
-        <!-- A short description of the application        -->
-        <p class="text-center lead mb-5">This application helps fashion professionals analyze trend reports and 
-            generate innovative product ideas. Upload your trend report, and let our AI extract key 
-            trends and suggest new product concepts.
-        </p>
-    
-        
-        <div class="row justify-content-center">
-            <div class="col-md-10">
-                <h2 class="text-center mb-4">1. Upload Trend Report</h2>
-                <!-- Upload Card -->
-                <div class="card">
-                    <div class="card-body">
-                        <!-- <h5 class="card-title">1. Upload Trend Report</h5> -->
-                        <form id="upload-form" enctype="multipart/form-data">
-                            <div class="form-group">
-                                <label for="file-input" class="btn btn-outline-primary">Choose File</label>
-                                <input type="file" id="file-input" name="file" accept=".pdf" style="display: none;">
-                                <span id="file-name" class="ml-3">No file chosen</span>
-                            </div>
-                            <button type="submit" class="btn btn-primary">Analyze Report</button>
-                        </form>
+        <h1 class="text-center mb-5"><b>Fashion Product Ideation</b></h1>
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">Trend Analysis and Ideation</h5>
+                        <p class.card-text">Upload trend reports to have them analyzed and generate innovative product ideas from the analysis.</p>
+                        <a href="/trend-analysis-idea" class="btn btn-primary mt-auto">Go to Trend Analysis</a>
                     </div>
                 </div>
-
-                <!-- Analysis Results -->
-                <div id="analysis-output" class="mt-5" style="display:none;">
-                    <h2 class="text-center mb-4">2. Trend Analysis Results</h2>
-                    <div class="card">
-                        <div class="card-body">
-                            <table class="table table-bordered" id="analysis-table">
-                                <tbody>
-                                </tbody>
-                            </table>
-                        </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">Creative Studio</h5>
+                        <p class="card-text">Generate images for your product ideas, get guided fashion creation, and convert images to prompts.</p>
+                        <a href="/creative-studio" class="btn btn-primary mt-auto">Go to Creative Studio</a>
                     </div>
                 </div>
-
-                
-
-                <!-- Ideas Output -->
-                <div id="ideas-output" class="mt-5"></div>
-
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">Archive</h5>
+                        <p class="card-text">Browse and search the archive of generated product ideas and images.</p>
+                        <a href="/archive" class="btn btn-primary mt-auto">Go to Archive</a>
+                    </div>
+                </div>
             </div>
         </div>
-
-    </div>
-    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
-    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-    <script src="/static/app.js"></script>
-    <!-- The Modal -->
-    <div id="image-modal" class="modal">
-        <span class="close">&times;</span>
-        <img class="modal-content" id="modal-image">
     </div>
 </body>
 </html>
