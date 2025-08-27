@@ -6,9 +6,8 @@ import asyncio
 import vertexai
 from vertexai.preview.vision_models import ImageGenerationModel
 from typing import Optional, List, Dict
-from google import genai
+import google.generativeai as genai
 from google.genai import types
-import base64
 
 # Initialize Vertex AI
 try:
@@ -20,6 +19,7 @@ except Exception as e:
 api_key = os.getenv("GOOGLE_API_KEY")
 if not api_key:
     raise Exception("GOOGLE_API_KEY not found in .env file")
+genai.configure(api_key=api_key)
 
 creative_studio_router = APIRouter()
 
@@ -114,11 +114,8 @@ async def image_to_prompt(file: UploadFile = File(...)):
         with open(temp_file_path, "wb") as buffer:
             buffer.write(await file.read())
 
-        # Initialize the client
-        client = genai.Client()
-
         # Upload the file to Gemini
-        image_file = client.files.upload(file=temp_file_path)
+        image_file = genai.upload_file(path=temp_file_path, display_name=file.filename)
 
         # Use a multimodal model for image analysis
         vision_model = genai.GenerativeModel('gemini-1.5-flash')
@@ -142,7 +139,7 @@ async def image_to_prompt(file: UploadFile = File(...)):
         generated_prompt = prompt_response.text
         
         # Delete the temporary file
-        client.files.delete(name=image_file.name)
+        genai.delete_file(image_file.name)
         os.remove(temp_file_path)
 
         return {"prompt": generated_prompt}
@@ -154,18 +151,12 @@ async def edit_and_recreate_image(file: UploadFile = File(...), prompt: str = Fo
     try:
         image_bytes = await file.read()
 
-        client = genai.Client(
-            vertexai=True,
-            project="ml-developer-project-fe07",
-            location="global"
-        )
-
         image_part = types.Part.from_bytes(
             data=image_bytes,
             mime_type=file.content_type
         )
 
-        model = "gemini-2.5-flash-image-preview"
+        model = genai.GenerativeModel("gemini-1.5-flash-image-preview")
         contents = [
             types.Content(
                 role="user",
@@ -213,21 +204,20 @@ async def edit_and_recreate_image(file: UploadFile = File(...), prompt: str = Fo
         os.makedirs(images_dir, exist_ok=True)
         image_urls = []
 
-        response = client.models.generate_content_stream(
-            model=model,
+        response = model.generate_content(
             contents=contents,
-            config=generate_content_config,
+            generation_config=generate_content_config,
+            stream=True,
         )
 
         for chunk in response:
-            for candidate in chunk.candidates:
-                for part in candidate.content.parts:
-                    if part.inline_data and part.inline_data.mime_type.startswith("image/"):
-                        img_filename = f"{uuid.uuid4()}.png"
-                        img_path = os.path.join(images_dir, img_filename)
-                        with open(img_path, "wb") as f:
-                            f.write(part.inline_data.data)
-                        image_urls.append(f"/generated_images/{img_filename}")
+            for part in chunk.candidates[0].content.parts:
+                if part.inline_data and part.inline_data.mime_type.startswith("image/"):
+                    img_filename = f"{uuid.uuid4()}.png"
+                    img_path = os.path.join(images_dir, img_filename)
+                    with open(img_path, "wb") as f:
+                        f.write(part.inline_data.data)
+                    image_urls.append(f"/generated_images/{img_filename}")
 
         return {"image_urls": image_urls}
 

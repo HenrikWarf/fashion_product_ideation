@@ -375,3 +375,9 @@ editRecreateImageUpload.addEventListener('change', function() {
         editRecreateImagePreview.style.display = 'none';
     }
 });
+
+document.getElementById('edit-recreate-output').addEventListener('click', function(event) {
+    if (event.target.classList.contains('generated-image')) {
+        openModal(event.target.src);
+    }
+});
