@@ -23,8 +23,10 @@ app = FastAPI()
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "../frontend")), name="static")
 app.mount("/generated_images", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "../frontend/generated_images")), name="generated_images")
 
-from backend.creative_studio import creative_studio_router
+from .creative_studio import creative_studio_router
+from .edit_and_recreate import edit_and_recreate_router
 app.include_router(creative_studio_router, prefix="/creative-studio")
+app.include_router(edit_and_recreate_router, prefix="/creative-studio")
 
 class IdeationRequest(BaseModel):
     analysis: Dict
