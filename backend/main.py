@@ -21,7 +21,9 @@ app = FastAPI()
 
 # Mount the frontend directory to serve static files
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "../frontend")), name="static")
-app.mount("/generated_images", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "../frontend/generated_images")), name="generated_images")
+
+# Import storage manager
+from .storage import storage_manager
 
 from .creative_studio import creative_studio_router
 from .edit_and_recreate import edit_and_recreate_router
@@ -69,15 +71,13 @@ async def get_trend_analysis_idea_page():
 
 @app.get("/api/get_generated_images")
 async def get_generated_images():
-    images_dir = os.path.join(os.path.dirname(__file__), "../frontend/generated_images")
-    if not os.path.isdir(images_dir):
+    try:
+        return storage_manager.list_images()
+    except Exception as e:
+        print(f"Error listing images: {e}")
         return []
-    
-    images = sorted(os.listdir(images_dir), key=lambda x: os.path.getmtime(os.path.join(images_dir, x)), reverse=True)
-    
-    image_files = [f for f in images if f.lower().endswith(('.png', '.jpg', '.jpeg', '.gif'))]
-    
-    return [f"/generated_images/{filename}" for filename in image_files]
+
+
 
 @app.post("/api/analyze")
 async def analyze_report(file: UploadFile = File(...)):
@@ -167,9 +167,6 @@ async def generate_ideas(request: IdeationRequest):
         image_model = ImageGenerationModel.from_pretrained("imagen-4.0-generate-preview-06-06")
         generated_ideas = []
 
-        images_dir = "frontend/generated_images"
-        os.makedirs(images_dir, exist_ok=True)
-
         semaphore = asyncio.Semaphore(3)  # Limit to 3 concurrent requests
 
         async def generate_and_save_image(prompt, view):
@@ -178,9 +175,18 @@ async def generate_ideas(request: IdeationRequest):
                 print(f"Generating {view} image with prompt: {full_prompt}")
                 response = image_model.generate_images(prompt=full_prompt)
                 img_filename = f"{uuid.uuid4()}.png"
-                img_path = os.path.join(images_dir, img_filename)
-                response[0].save(location=img_path)
-                return f"/generated_images/{img_filename}"
+                
+                # Save temporarily to local file
+                temp_path = f"/tmp/{img_filename}"
+                response[0].save(location=temp_path)
+                
+                # Upload to Cloud Storage
+                image_url = storage_manager.upload_image_from_path(temp_path, img_filename)
+                
+                # Clean up temporary file
+                os.remove(temp_path)
+                
+                return image_url
 
         for idea in ideas_json:
             tasks = []
@@ -237,7 +243,6 @@ async def edit_idea(request: EditIdeaRequest):
 
         image_model = ImageGenerationModel.from_pretrained("imagen-4.0-generate-preview-06-06")
         image_paths = []
-        images_dir = "frontend/generated_images"
 
         base_prompt = new_idea['base_image_prompt']
         for view in ["front", "back", "side"]:
@@ -245,9 +250,18 @@ async def edit_idea(request: EditIdeaRequest):
             print(f"Generating {view} image with prompt: {full_prompt}")
             response = image_model.generate_images(prompt=full_prompt)
             img_filename = f"{uuid.uuid4()}.png"
-            img_path = os.path.join(images_dir, img_filename)
-            response[0].save(location=img_path)
-            image_paths.append(f"/generated_images/{img_filename}")
+            
+            # Save temporarily to local file
+            temp_path = f"/tmp/{img_filename}"
+            response[0].save(location=temp_path)
+            
+            # Upload to Cloud Storage
+            image_url = storage_manager.upload_image_from_path(temp_path, img_filename)
+            
+            # Clean up temporary file
+            os.remove(temp_path)
+            
+            image_paths.append(image_url)
 
         new_idea["images"] = image_paths
 

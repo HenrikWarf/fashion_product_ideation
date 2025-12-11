@@ -1,19 +1,49 @@
 let analysisResult = null; // Global variable to store analysis
 let generatedIdeas = []; // Global variable to store generated ideas
 
-// Modal elements
-const modal = document.getElementById('image-modal');
-const modalImg = document.getElementById('modal-image');
-const closeBtn = document.querySelector('.close');
-
-if(closeBtn) {
-    closeBtn.addEventListener('click', closeModal);
-}
+// Modal elements - will be initialized after DOM loads
+let modal = null;
+let modalImg = null;
+let closeBtn = null;
 
 function openModal(src) {
+    // Initialize modal elements if not already done
+    if (!modal || !modalImg) {
+        modal = document.getElementById('image-modal');
+        modalImg = document.getElementById('modal-image');
+        closeBtn = document.querySelector('.close');
+        
+        if (closeBtn && !closeBtn.hasEventListener) {
+            closeBtn.addEventListener('click', closeModal);
+            closeBtn.hasEventListener = true;
+        }
+        
+        if (modal && !modal.hasEventListener) {
+            window.addEventListener('click', function(event) {
+                if (event.target === modal) {
+                    closeModal();
+                }
+            });
+            modal.hasEventListener = true;
+        }
+        
+        // Add keyboard support for closing modal
+        if (!window.hasModalKeyboardListener) {
+            window.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape' && modal && modal.style.display === 'block') {
+                    closeModal();
+                }
+            });
+            window.hasModalKeyboardListener = true;
+        }
+    }
+    
     if(modal && modalImg) {
+        console.log('Opening modal with image:', src);
         modal.style.display = 'block';
         modalImg.src = src;
+    } else {
+        console.error('Modal elements not found:', { modal, modalImg });
     }
 }
 
@@ -22,12 +52,6 @@ function closeModal() {
         modal.style.display = 'none';
     }
 }
-
-window.addEventListener('click', function(event) {
-    if (event.target === modal) {
-        closeModal();
-    }
-});
 
 const loadingSpinner = {
     create: function() {
@@ -296,6 +320,49 @@ document.getElementById('ideas-output').addEventListener('click', function(event
         });
     } else if (event.target.classList.contains('generated-image')) {
         openModal(event.target.src);
+    } else if (event.target.classList.contains('submit-edit-btn')) {
+        const ideaIndex = event.target.getAttribute('data-idea-index');
+        const idea = generatedIdeas[ideaIndex];
+        const instructions = document.getElementById(`edit-instructions-${ideaIndex}`).value;
+        const imageContainer = event.target.closest('.card-body').querySelector('.image-container');
+        const button = event.target;
+
+        const selectedOptions = {};
+        const editContainer = event.target.closest('.edit-container');
+        editContainer.querySelectorAll('input[type=checkbox]:checked').forEach(input => {
+            const key = input.id.split('-')[0];
+            if (!selectedOptions[key]) {
+                selectedOptions[key] = [];
+            }
+            selectedOptions[key].push(input.value);
+        });
+
+        const spinner = loadingSpinner.create();
+        button.insertAdjacentElement('afterend', spinner);
+
+        fetch('/api/edit_idea', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                idea: idea,
+                instructions: instructions,
+                selected_options: selectedOptions
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            generatedIdeas[ideaIndex] = data.idea;
+            renderIdeas();
+        })
+        .catch(error => {
+            console.error('Error editing idea:', error);
+            imageContainer.innerHTML = `<div class="alert alert-danger" role="alert">${error.message}</div>`;
+        })
+        .finally(() => {
+            spinner.remove();
+        });
     }
 });
 
@@ -353,50 +420,3 @@ function renderEditForm(container, idea, ideaIndex, suggestions) {
 
     container.innerHTML = formHtml;
 }
-
-document.getElementById('ideas-output').addEventListener('click', function(event) {
-    if (event.target.classList.contains('submit-edit-btn')) {
-        const ideaIndex = event.target.getAttribute('data-idea-index');
-        const idea = generatedIdeas[ideaIndex];
-        const instructions = document.getElementById(`edit-instructions-${ideaIndex}`).value;
-        const imageContainer = event.target.closest('.card-body').querySelector('.image-container');
-        const button = event.target;
-
-        const selectedOptions = {};
-        const editContainer = event.target.closest('.edit-container');
-        editContainer.querySelectorAll('input[type=checkbox]:checked').forEach(input => {
-            const key = input.id.split('-')[0];
-            if (!selectedOptions[key]) {
-                selectedOptions[key] = [];
-            }
-            selectedOptions[key].push(input.value);
-        });
-
-        const spinner = loadingSpinner.create();
-        button.insertAdjacentElement('afterend', spinner);
-
-        fetch('/api/edit_idea', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                idea: idea,
-                instructions: instructions,
-                selected_options: selectedOptions
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            generatedIdeas[ideaIndex] = data.idea;
-            renderIdeas();
-        })
-        .catch(error => {
-            console.error('Error editing idea:', error);
-            imageContainer.innerHTML = `<div class="alert alert-danger" role="alert">${error.message}</div>`;
-        })
-        .finally(() => {
-            spinner.remove();
-        });
-    }
-});

@@ -8,3 +8,4 @@ python-dotenv
 Pillow
 google-generativeai
 google-cloud-storage
+google-cloud-aiplatform

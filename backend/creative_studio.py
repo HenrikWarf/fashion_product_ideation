@@ -8,6 +8,9 @@ from vertexai.preview.vision_models import ImageGenerationModel
 from vertexai.generative_models import GenerativeModel, Content, Part, HarmCategory, HarmBlockThreshold, GenerationConfig
 from typing import Optional, List, Dict
 
+# Import storage manager
+from .storage import storage_manager
+
 # Initialize Vertex AI
 try:
     project_id = os.getenv("GOOGLE_CLOUD_PROJECT_ID")
@@ -36,9 +39,6 @@ async def generate_images(request: ImageRequest):
 
     try:
         image_model = ImageGenerationModel.from_pretrained("imagen-4.0-generate-001")
-        
-        images_dir = "frontend/generated_images"
-        os.makedirs(images_dir, exist_ok=True)
 
         async def generate_and_save_image(prompt, negative_prompt, aspect_ratio, seed, enhance_prompt, view):
             full_prompt = f"Generate the *exact same* product as described in the main prompt. This is crucial: the garment's design, details, and overall appearance must be absolutely identical across all views. Render this identical product from the {view} view. {prompt}"
@@ -55,9 +55,18 @@ async def generate_images(request: ImageRequest):
                 seed=seed,
             )
             img_filename = f"{uuid.uuid4()}.png"
-            img_path = os.path.join(images_dir, img_filename)
-            response[0].save(location=img_path)
-            return f"/generated_images/{img_filename}"
+            
+            # Save temporarily to local file
+            temp_path = f"/tmp/{img_filename}"
+            response[0].save(location=temp_path)
+            
+            # Upload to Cloud Storage
+            image_url = storage_manager.upload_image_from_path(temp_path, img_filename)
+            
+            # Clean up temporary file
+            os.remove(temp_path)
+            
+            return image_url
 
         tasks = [generate_and_save_image(request.prompt, request.negative_prompt, request.aspect_ratio, request.seed, request.enhance_prompt, view) for view in ["front", "back", "side"]]
         

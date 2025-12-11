@@ -6,6 +6,9 @@ from google.generativeai.types import HarmCategory, HarmBlockThreshold
 from typing import List
 from dotenv import load_dotenv
 
+# Import storage manager
+from .storage import storage_manager
+
 load_dotenv()
 api_key = os.environ.get("GOOGLE_API_KEY")
 if not api_key:
@@ -41,8 +44,6 @@ async def edit_and_recreate_image(file: UploadFile = File(...), prompt: str = Fo
             HarmCategory.HARM_CATEGORY_HARASSMENT: HarmBlockThreshold.BLOCK_NONE,
         }
 
-        images_dir = "frontend/generated_images"
-        os.makedirs(images_dir, exist_ok=True)
         image_urls = []
 
         response = model.generate_content(
@@ -56,10 +57,19 @@ async def edit_and_recreate_image(file: UploadFile = File(...), prompt: str = Fo
             for part in chunk.parts:
                 if part.inline_data:
                     img_filename = f"{uuid.uuid4()}.png"
-                    img_path = os.path.join(images_dir, img_filename)
-                    with open(img_path, "wb") as f:
+                    
+                    # Save temporarily to local file
+                    temp_path = f"/tmp/{img_filename}"
+                    with open(temp_path, "wb") as f:
                         f.write(part.inline_data.data)
-                    image_urls.append(f"/generated_images/{img_filename}")
+                    
+                    # Upload to Cloud Storage
+                    image_url = storage_manager.upload_image_from_path(temp_path, img_filename)
+                    
+                    # Clean up temporary file
+                    os.remove(temp_path)
+                    
+                    image_urls.append(image_url)
 
         if not image_urls:
             try:
